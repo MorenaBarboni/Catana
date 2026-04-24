@@ -1,13 +1,12 @@
 module.exports = {
-    catanaDir: "./catana",
-    transactionsPath: "./catana/transactions/transactions.json",
-    DeployedSourcesDir: "./contracts/deployed",
-    UpgradedSourcesDir: "./contracts",
-    ProxyPath: "",
-    UpgradedLogicPath: "",
-    DeployedProxyAddr: "",
-    DeployedLogicAddr: "",
-    stateVarsBlacklist: ["__gap", "_gap"],
-    INFURA_KEY: "",
-    ETHERSCAN_KEY: ""
+        ContractsDir: "./contracts",
+        ProxyPath: "",
+        LogicPath: "",
+        CoreLogicPath: "",
+        DeployedProxyAddr: "",
+        DeployedLogicAddr: "",
+        stateVarsBlacklist: ["__gap", "_gap"],
+        compilerVersion: ["^0.8.0"],
+        jsonRpcUrl: "https://mainnet.infura.io/v3/",
+        model: "gpt-4o-mini"
 }

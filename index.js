@@ -1,125 +1,63 @@
-//External modules
-require('hardhat')
-const fs = require('fs')
+#!/usr/bin/env node
 const chalk = require('chalk')
-const path = require('path')
-//Catana modules
-const fetch = require('./fetchProcessingData');
-const logger = require('./logger');
-const testingInterface = require('./testInterface')
-//Catana configuration
-const catanaConfig = require('./catana-config');
+const yargs = require('yargs')
+//Entry point
+const cr = require('./src/captureReplay.js');
+//For testing purposes
+const uscDiff = require('./src/core/uscAnalysis/uscDiff.js');
+const uscCFG = require('./src/core/uscAnalysis/uscCFG.js');
 
-/**
-* Performs the required setup operations before starting the replay testing process
-* @param {Function} callback - Callback function to be executed once the setup is completed
-*/
-async function setup(callback) {
-    console.log(chalk.yellow("Setting up testing environment..."))
-
-    const { catanaDir, ProxyPath, UpgradedLogicPath, DeployedLogicAddr, DeployedProxyAddr, DeployedSourcesDir, UpgradedSourcesDir } = catanaConfig;
-
-    //Check configuration
-    if (catanaDir === "" || ProxyPath === "" || UpgradedLogicPath === "" || DeployedLogicAddr === "" ||
-        DeployedProxyAddr === "" || DeployedSourcesDir === "" || UpgradedSourcesDir === "") {
-        throw new Error("Catana configuration incomplete.")
-    }
-
-    const proxyName = fetch.getFileName(ProxyPath);
-    const logicName = fetch.getFileName(UpgradedLogicPath);
-    const deployedLogicPath = fetch.getDeployedContractSourcePath(catanaConfig.UpgradedLogicPath);
-
-    //Download sources of deployed logic contracts
-    if (!fs.existsSync(DeployedSourcesDir)) { fs.mkdirSync(DeployedSourcesDir, { recursive: true }); }
-    if (!fs.existsSync(deployedLogicPath) || !fs.existsSync(ProxyPath)) {
-        fetch.cleanDir(DeployedSourcesDir);
-        console.log("Retrieving sources for Deployed Logic: " + logicName + " @ " + DeployedLogicAddr)
-        await fetch.fetchContractSourcesByAddress(DeployedLogicAddr, DeployedSourcesDir);
-        console.log("Retrieving sources for Deployed Proxy: " + proxyName + " @ " + DeployedProxyAddr)
-        await fetch.fetchContractSourcesByAddress(DeployedProxyAddr, DeployedSourcesDir);
-    } else {
-        console.log("Sources already available locally")
-    }
-
-    //Clean previous build-info
-    fetch.cleanDir("./artifacts");
-
-    //Create log dir and setup reports
-    if (!fs.existsSync(catanaConfig.catanaDir)) { fs.mkdirSync(catanaConfig.catanaDir); }
-    callback();
-}
-
-/**
-* Replay all transactions @ catanaConfig.transactionsPath on the deployed and upgraded SUT.  
-* If a transaction hash is specified, only that transaction will be replayed.
-* @param {string} strategy - the replay strategy (txHash, all)
-* @param {String} [txHash=null]  - the hash of the transaction to be replayed (optional)
-*/
-async function replay(strategy) {
-
-    logger.setupCatanaReports();
-
-    let transactions = [];
-
-    if (strategy.startsWith("0x")) {
-        const txSamplePath = catanaConfig.transactionsPath;
-        const txHash = strategy;
-        const transaction = fetch.getTransaction(txHash, txSamplePath);
-        transactions.push(transaction);
-        console.log(chalk.bold.yellow(`> Replay transaction ${txHash}`));
-        setup(async () =>
-            await runTest(transactions)
-        );
-    }
-    //Replay the entire window
-    else if (strategy === "all") {
-        const txSamplePath = catanaConfig.transactionsPath;
-        transactions = fetch.getAllTransactions(txSamplePath);
-        console.log(chalk.bold.yellow(`> Replay all transactions in ${txSamplePath}`));
-        setup(async () =>
-            await runTest(transactions)
-        );
-    }
-    else {
-        throw new Error("The selected strategy is not valid.")
-    }
-}
-
-/**
-* Run replay tests with a list of transactions belonging to a certain strategy
-* @param {Array} transactions - the list of transactions to be replayed
-*/
-async function runTest(transactions) {
-    for (let i = 0; i < transactions.length; i++) {
-        const tx = transactions[i];
-
-        const status = testingInterface.spawnTest(tx, null);
-        const txData = logger.readDataFromJson(tx.hash, "tx");
-        const outcomeChanges = logger.readDataFromJson(tx.hash, "outcomeChanges");
-        const storageChanges = logger.readDataFromJson(tx.hash, "storageChanges");
-        const duration = logger.readDataFromJson(tx.hash, "duration");
-
-        logger.logReplayResultToCsv(tx, txData, outcomeChanges, storageChanges, status, duration);
-
-        if (status === 0) {
-            console.info(chalk.green("Replay testing session for " + tx.hash + " passed in ", duration));
-        } else if (status === 1) {
-            console.error(chalk.red("Replay testing session for " + tx.hash + " failed in ", duration));
-        }
-    }
-    console.log(chalk.bold.yellow('> Done 👋'));
-}
-
-/**
-* Clean the testing environment (fetched sources, hardhat artifacts, cache)
-*/
-function cleanEnv() {
-    fetch.cleanDir("./artifacts");
-    fetch.cleanDir("./cache");
-    fetch.deleteDir(catanaConfig.DeployedSourcesDir);
-}
-
-module.exports = {
-    cleanEnv: cleanEnv,
-    replay: replay
-};
+yargs
+  .usage('$0 <cmd> [args]')
+  .command('reset', 'Reset Catana testing environment to a clean state', () => {
+    cr.resetTestEnv()
+  })
+  .command('capture <nTx> [startBlock]', 'Extracts nTx executed on the proxy and saves them to catana/transactions.json', (yargs) => {
+    yargs
+      .positional('nTx', {
+        type: 'Number',
+        describe: 'the number of transactions to be extracted',
+        example: '40'
+      })
+      .positional('startBlock', {
+        type: 'Number',
+        describe: 'the startBlock (optional)',
+        example: '1'
+      })
+  }, (argv) => {
+    cr.capture(argv.nTx, argv.startBlock)
+  })
+  .command(
+    'replay <strategy> [nTx] [poolSize]',
+    'Replay transactions on the USC using a static strategy or a specific transaction hash',
+    (yargs) => {
+      yargs
+        .positional('strategy', {
+          type: 'string',
+          describe: 'Transaction replay strategy: one of "all", "last", "random", "unique", "frequency", or a transaction hash (starting with 0x)',
+          example: ['all', 'random', '0xabc123...']
+        })
+        .positional('nTx', {
+          alias: 'n',
+          type: 'number',
+          describe: 'Number of transactions to select and replay (used with strategies like "random", "last", etc.)'
+        })
+        .positional('poolSize', {
+          alias: 'n',
+          type: 'number',
+          describe: 'Size of the transactions pool from which the LLM can choose (optional)'
+        })
+    },
+    (argv) => { cr.replay(argv.strategy, argv.nTx, argv.poolSize); }
+  )
+  .help()
+  .alias('h', 'help')
+  .demandCommand(1, 'You must specify a command.')
+  .strict()
+  .fail((msg, err, yargs) => {
+    if (msg) console.error(chalk.red(msg));
+    if (err) console.error(err);
+    yargs.showHelp();
+    process.exit(1);
+  })
+  .argv;

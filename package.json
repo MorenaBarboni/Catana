@@ -1,15 +1,28 @@
 {
-  "name": "Catana",
-  "version": "1.0.0",
-  "description": "Capture-Replay for Upgradeable Ethereum Smart Contracts",
-  "main": "commands.js",
-  "bin": {
-    "catana": "./commands.js"
+  "name": "@morenabarboni/catana",
+  "version": "2.0.0",
+  "description": "Capture-Replay for Upgradeable Proxy-based Ethereum Smart Contracts",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/MorenaBarboni/Catana.git"
   },
+  "main": "index.js",
+  "bin": {
+    "catana": "./index.js"
+  },
+  "keywords": [
+    "capture replay testing",
+    "upgradeable smart contract",
+    "proxy",
+    "solidity",
+    "ethereum"
+  ],
   "scripts": {
-    "start": "node commands.js",
-    "test": "hardhat test",
-    "compile": "hardhat compile"
+    "postinstall": "node ./scripts/init.js",
+    "start": "node commands.js"
+  },
+  "engines": {
+    "node": ">=24.0.2"
   },
   "author": {
     "name": "Morena Barboni",
@@ -23,18 +36,24 @@
   ],
   "license": "GPL-3.0",
   "dependencies": {
-    "axios": "1.7.3",
-    "cheerio": "1.0.0",
-    "@solidity-parser/parser": "0.17.0",
     "app-root-path": "3.1.0",
+    "axios": "1.11.0",
+    "cheerio": "1.1.2",
     "chalk": "^4.1.2",
+    "diff": "8.0.2",
     "dotenv": "16.3.1",
-    "hardhat": "2.22.14",
-    "hardhat-storage-layout": "0.1.7",
-    "@nomicfoundation/hardhat-toolbox": "5.0.0",
-    "web3-eth-abi": "^1.7.5",
-    "web3-utils": "1.8.0",
-    "yargs": "^17.5.1",
-    "etherscan-api": "10.3.0"
+    "fs-extra": "11.3.0",
+    "glob": "11.0.3",
+    "hardhat": "^2.26.0",
+    "hardhat-ignore-warnings": "0.2.12",
+    "keccak": "3.0.1",
+    "@nomicfoundation/hardhat-toolbox": "6.1.0",
+    "openai": "5.22.0",
+    "postinstall": "^0.8.0",
+    "recursive-copy": "2.0.14",
+    "@solidity-parser/parser": "0.20.2",
+    "web3-eth-abi": "4.4.1",
+    "web3-utils": "4.3.3",
+    "yargs": "^17.5.1"
   }
 }

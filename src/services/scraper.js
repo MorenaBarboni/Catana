@@ -1,6 +1,12 @@
 const axios = require('axios');
 const cheerio = require('cheerio');
 
+
+/**
+ * @fileoverview - services/scraper
+ * Scraper for the Etherscan accountstatediff page
+ */
+
 /**
  * Asynchronously scrapes an Ethereum account state difference page from Etherscan
  * and extracts relevant table data.
@@ -44,7 +50,7 @@ async function scrapePage(txHash) {
 
             //Parse the table data
             const parsedTableData = parseTableData(tableData);
-    
+
             //console.log('Extracted Table Data:', parsedTableData);
             console.log('- Etherscan accountstatediff successfully extracted');
             return parsedTableData;
@@ -67,14 +73,17 @@ async function scrapePage(txHash) {
  * @returns {Array<string>} - An array of extracted storage slots that underwent changes.
  */
 function parseStorageChanges(stateChanges) {
-    const storageAddresses = [];
-    const regex = /Storage Address:(0x[0-9a-fA-F]{64})/g;
-    let match;
+    const s = (stateChanges ?? '').trim();
+    if (!s || s === 'No state changes') return [];
 
-    while ((match = regex.exec(stateChanges)) !== null) {
+    // allow optional whitespace after the colon
+    const re = /Storage Address:\s*(0x[0-9a-fA-F]{64})/g;
+
+    const storageAddresses = [];
+    let match;
+    while ((match = re.exec(s)) !== null) {
         storageAddresses.push(match[1]);
     }
-
     return storageAddresses;
 }
 
@@ -92,7 +101,7 @@ function parseTableData(tableData) {
     for (let i = 1; i < tableData.length; i++) {
         const row = tableData[i];
 
-        if (row[1].startsWith('0x')) {
+        if (row[1]?.startsWith('0x')) {
             // This row contains address information
             if (currentAddressEntry) {
                 parsedData.push(currentAddressEntry);
