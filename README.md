@@ -2,8 +2,8 @@
   <img src="resources/logo.png" width="150" />
 </div>
 
-# Feature: LLM Test Selection
-This branch integrates LLM-based test (i.e., transaction) selection into Catana. 
+Capture-Replay Testing for Proxy-based Upgradeable Smart Contracts
+
 # Catana User Guide
 
 * [What is Catana?](https://github.com/MorenaBarboni/Catana-NPM?tab=readme-ov-file#what-is-catana)
